@@ -1,6 +1,15 @@
 import { create } from "zustand";
+import { useEffect } from "react";
 import type { ActivePanel, IdentifiedCompany, DisputeWord, SentimentOverview, SourceTrace, AnnouncementMatch, WordingRisk } from "@/types";
-import { mockCompanies, mockDisputeWords, mockSentimentOverview, mockSourceTraces, mockAnnouncements, mockWordingRisks, mockArticleText } from "@/data/mockData";
+import {
+  sentimentOverviews,
+  sourceTracesMap,
+  announcementsMap,
+  identifyCompaniesFromText,
+  identifyDisputeWordsFromText,
+  identifyWordingRisksFromText,
+} from "@/data/mockData";
+import { articleText } from "@/data/articleData";
 
 interface AppState {
   activePanel: ActivePanel;
@@ -16,10 +25,10 @@ interface AppState {
 
   setActivePanel: (panel: ActivePanel) => void;
   selectCompany: (company: IdentifiedCompany) => void;
-  startAnalysis: () => void;
+  runAnalysis: () => void;
 }
 
-export const useStore = create<AppState>((set) => ({
+export const useStore = create<AppState>((set, get) => ({
   activePanel: "main",
   companies: [],
   disputeWords: [],
@@ -34,28 +43,52 @@ export const useStore = create<AppState>((set) => ({
   setActivePanel: (panel) => set({ activePanel: panel }),
 
   selectCompany: (company) => {
-    const overview = mockSentimentOverview[company.stockCode] || null;
+    const overview = sentimentOverviews[company.stockCode] || null;
+    const traces = sourceTracesMap[company.stockCode] || [];
+    const announcements = announcementsMap[company.stockCode] || [];
+
     set({
       selectedCompany: company,
       sentimentOverview: overview,
+      sourceTraces: traces,
+      announcements: announcements,
     });
   },
 
-  startAnalysis: () => {
-    set({ isAnalyzing: true, activePanel: "main" });
+  runAnalysis: () => {
+    set({ isAnalyzing: true, activePanel: "main", articleText });
 
     setTimeout(() => {
+      const identifiedCompanies = identifyCompaniesFromText(articleText);
+      const disputeWords = identifyDisputeWordsFromText(articleText);
+      const wordingRisks = identifyWordingRisksFromText(articleText);
+
+      const firstCompany = identifiedCompanies[0] || null;
+      const overview = firstCompany ? sentimentOverviews[firstCompany.stockCode] || null : null;
+      const traces = firstCompany ? sourceTracesMap[firstCompany.stockCode] || [] : [];
+      const announcements = firstCompany ? announcementsMap[firstCompany.stockCode] || [] : [];
+
       set({
-        companies: mockCompanies,
-        disputeWords: mockDisputeWords,
-        selectedCompany: mockCompanies[0],
-        sentimentOverview: mockSentimentOverview["002481"],
-        sourceTraces: mockSourceTraces,
-        announcements: mockAnnouncements,
-        wordingRisks: mockWordingRisks,
-        articleText: mockArticleText,
+        companies: identifiedCompanies,
+        disputeWords,
+        wordingRisks,
+        selectedCompany: firstCompany,
+        sentimentOverview: overview,
+        sourceTraces: traces,
+        announcements: announcements,
         isAnalyzing: false,
       });
-    }, 1200);
+    }, 800);
   },
 }));
+
+export function useAutoAnalysis() {
+  const runAnalysis = useStore((s) => s.runAnalysis);
+  const companies = useStore((s) => s.companies);
+
+  useEffect(() => {
+    if (companies.length === 0) {
+      runAnalysis();
+    }
+  }, [companies.length, runAnalysis]);
+}

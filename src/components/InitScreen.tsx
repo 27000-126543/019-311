@@ -1,8 +1,7 @@
 import { useStore } from "@/store/useStore";
-import { ScanSearch, Loader2, Shield } from "lucide-react";
+import { Loader2, Shield } from "lucide-react";
 
 export default function InitScreen() {
-  const startAnalysis = useStore((s) => s.startAnalysis);
   const isAnalyzing = useStore((s) => s.isAnalyzing);
 
   return (
@@ -28,14 +27,10 @@ export default function InitScreen() {
               自动识别页面中的公司名称、股票代码和高频争议词，提供同源追溯、公告对照和措辞风险提示
             </p>
           </div>
-          <button
-            onClick={startAnalysis}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#E8A838] text-[#0A1628] text-sm font-medium hover:bg-[#F0B84A] active:scale-95 transition-all"
-          >
-            <ScanSearch size={16} />
-            开始分析
-          </button>
-          <p className="text-[9px] text-[#3D4F66]">点击后将对当前页面内容进行智能识别</p>
+          <div className="flex items-center gap-2 text-[10px] text-[#5A6B82]">
+            <Loader2 size={12} className="animate-spin" />
+            <span>正在准备分析…</span>
+          </div>
         </div>
       )}
     </div>

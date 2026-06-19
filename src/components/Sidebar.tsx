@@ -1,4 +1,4 @@
-import { useStore } from "@/store/useStore";
+import { useStore, useAutoAnalysis } from "@/store/useStore";
 import MainPanel from "./MainPanel";
 import SourceTracePanel from "./SourceTracePanel";
 import AnnouncementPanel from "./AnnouncementPanel";
@@ -7,11 +7,14 @@ import InitScreen from "./InitScreen";
 import { Shield, X } from "lucide-react";
 
 export default function Sidebar() {
+  useAutoAnalysis();
+
   const activePanel = useStore((s) => s.activePanel);
   const companies = useStore((s) => s.companies);
+  const isAnalyzing = useStore((s) => s.isAnalyzing);
   const setActivePanel = useStore((s) => s.setActivePanel);
 
-  const hasData = companies.length > 0;
+  const hasData = companies.length > 0 || isAnalyzing;
 
   return (
     <div className="w-[420px] h-screen bg-[#0A1628] flex flex-col border-l border-[#1A2B45]">
